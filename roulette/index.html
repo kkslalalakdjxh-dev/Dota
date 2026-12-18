@@ -1,24 +1,40 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Фото-рулетка</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>РУЛЕТКА СУДЬБЫ</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#263a29,#0d110e 65%);color:#f4fff4;font:16px system-ui;padding:20px}
-main{width:min(900px,100%);text-align:center}.panel{background:#171f19;border:1px solid #405442;border-radius:24px;padding:22px;box-shadow:0 20px 70px #0009}
-h1{font-size:clamp(30px,6vw,52px);margin:0 0 8px}.muted{color:#aab8aa}.stage{height:250px;background:#090d0a;border:2px solid #49634a;border-radius:16px;display:grid;place-items:center;overflow:hidden;margin:22px 0;position:relative}
-.stage img{max-width:100%;max-height:100%;object-fit:contain}.stage:after{content:"";position:absolute;inset:0;border:4px solid #39ff1440;pointer-events:none}
-button,.pick{border:0;border-radius:999px;background:#39ff14;color:#071006;font-weight:900;padding:16px 34px;font-size:20px;cursor:pointer;display:inline-block}
-button:disabled{opacity:.5;cursor:wait}.pick{font-size:14px;margin:6px}.count{margin:12px;color:#b8c8b8}.result{color:#39ff14;font-weight:800;font-size:22px;min-height:28px}
-input{display:none}
-</style><main><h1>🎰 ФОТО-РУЛЕТКА</h1><p class="muted">Выбери папку с фотографиями, затем крути.</p><section class="panel">
-<label class="pick">📁 Загрузить фотографии<input id="files" type="file" accept="image/*" multiple webkitdirectory></label>
-<div class="count" id="count">Фотографии ещё не загружены</div>
-<div class="stage" id="stage"><span class="muted">Здесь появится выбранное фото</span></div>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#263a29,#0b100c 68%);color:#f4fff4;font:16px system-ui;padding:18px}
+main{width:min(1000px,100%);text-align:center}h1{font-size:clamp(30px,6vw,54px);margin:0 0 6px;letter-spacing:.04em}.sub{color:#aab8aa;margin:0 0 22px}
+.panel{background:#171f19;border:1px solid #405442;border-radius:24px;padding:clamp(14px,3vw,26px);box-shadow:0 20px 70px #0009}
+.viewport{height:clamp(160px,35vw,260px);overflow:hidden;position:relative;background:#080c09;border:2px solid #49634a;border-radius:16px;margin:12px 0 22px}
+.track{display:flex;gap:10px;height:100%;width:max-content;align-items:center;will-change:transform;padding:12px 0}
+.card{width:clamp(110px,19vw,170px);height:100%;flex:none;border:2px solid #526b53;border-radius:11px;overflow:hidden;background:#1a241b;display:grid;place-items:center}
+.card img{width:100%;height:100%;object-fit:contain}
+.pointer{position:absolute;z-index:3;left:50%;top:0;bottom:0;width:3px;background:#39ff14;box-shadow:0 0 18px #39ff14;transform:translateX(-50%);pointer-events:none}
+.pointer:before{content:"▼";position:absolute;top:-2px;left:50%;transform:translateX(-50%);color:#39ff14;font-size:19px}
+button{border:0;border-radius:999px;background:#39ff14;color:#071006;font-weight:950;padding:16px 42px;font-size:21px;letter-spacing:.06em;cursor:pointer;box-shadow:0 0 26px #39ff1444}
+button:disabled{opacity:.55;cursor:wait}.count{color:#b8c8b8;margin:8px}.result{color:#39ff14;font-weight:850;font-size:22px;min-height:30px;margin-top:12px}
+</style></head><body><main><h1>🎰 РУЛЕТКА СУДЬБЫ</h1><p class="sub">Все фотографии уже внутри. Никаких ручных загрузок.</p><section class="panel">
+<div class="count" id="count">Загружаем фотографии…</div>
+<div class="viewport"><div class="pointer"></div><div class="track" id="track"></div></div>
 <button id="spin" disabled>КРУТИТЬ</button><div class="result" id="result"></div>
-</section><p class="muted">Работает локально в браузере. Изображения не отправляются на сервер.</p></main>
+</section><p class="sub">96 фотографий · прокрутка всей ленты · случайный результат</p></main>
 <script>
-const input=document.querySelector('#files'),spin=document.querySelector('#spin'),stage=document.querySelector('#stage'),count=document.querySelector('#count'),result=document.querySelector('#result');
-let photos=[],urls=[],busy=false;
-input.addEventListener('change',()=>{urls.forEach(URL.revokeObjectURL);urls=[];photos=[...input.files].filter(f=>f.type.startsWith('image/'));urls=photos.map(URL.createObjectURL);count.textContent=photos.length+' фотографий загружено';spin.disabled=!photos.length;result.textContent='';if(photos.length)show(Math.floor(Math.random()*photos.length));});
-function show(i){stage.innerHTML='';const img=document.createElement('img');img.src=urls[i];stage.append(img);}
-spin.addEventListener('click',()=>{if(busy||!photos.length)return;busy=true;spin.disabled=true;result.textContent='Крутим...';let n=0,last=-1;const chosen=Math.floor(Math.random()*photos.length);const tick=()=>{let i=Math.floor(Math.random()*photos.length);if(photos.length>1&&i===last)i=(i+1)%photos.length;last=i;show(i);n++;if(n<32){setTimeout(tick,35+n*n*3)}else{show(chosen);result.textContent='Выпало фото №'+(chosen+1)+'!';busy=false;spin.disabled=false;}};tick();});
-</script></html>
+const TOTAL=96, track=document.querySelector('#track'), spin=document.querySelector('#spin'), result=document.querySelector('#result'), count=document.querySelector('#count'), viewport=document.querySelector('.viewport');
+const files=Array.from({length:TOTAL},(_,i)=>'photo_'+String(i+1).padStart(3,'0')+'.jpg');
+let busy=false, chosen=0;
+function addCard(file){const card=document.createElement('div');card.className='card';const img=document.createElement('img');img.src=file;img.alt='';img.draggable=false;card.append(img);track.append(card);}
+for(let lap=0;lap<4;lap++)files.forEach(addCard);
+Promise.all([...track.querySelectorAll('img')].map(img=>img.decode().catch(()=>{}))).then(()=>{
+ count.textContent=TOTAL+' фотографий загружено автоматически';spin.disabled=false;
+});
+spin.addEventListener('click',()=>{
+ if(busy)return;busy=true;spin.disabled=true;result.textContent='';track.style.transition='none';track.style.transform='translateX(0px)';void track.offsetWidth;
+ chosen=Math.floor(Math.random()*TOTAL);
+ const targetIndex=TOTAL*2+chosen, card=track.children[targetIndex];
+ const center=viewport.clientWidth/2, cardCenter=card.offsetLeft+card.offsetWidth/2;
+ const distance=cardCenter-center;
+ track.style.transition='transform 2.6s cubic-bezier(.10,.78,.12,1)';
+ track.style.transform='translateX('+(-distance)+'px)';
+ setTimeout(()=>{result.textContent='ВЫПАЛО ФОТО №'+(chosen+1)+'!';spin.disabled=false;busy=false;},2700);
+});
+</script></body></html>
