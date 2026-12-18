@@ -1,7 +1,35 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Арифметика с трением и теплом</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><meta name="description" content="Калькулятор арифметики с трением и теплом. Режимы E и R, цепочки и история вычислений."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Трение и тепло"><link rel="manifest" href="./manifest.webmanifest"><title>Арифметика с трением и теплом</title>
 <style>
 :root{color-scheme:dark;--bg:#10131b;--panel:#1b2130;--muted:#9ba8bd;--line:#30394c;--accent:#8bd5ca;--warn:#f5c46b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#25304a,var(--bg) 45%);font:16px system-ui;color:#edf2fa;padding:24px}.wrap{max-width:900px;margin:auto}h1{font-size:clamp(25px,5vw,38px);margin:0 0 8px}.sub{color:var(--muted);margin:0 0 22px}.panel{background:#1b2130dd;border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 10px 35px #0003}.modes{display:flex;gap:8px;flex-wrap:wrap}.mode{padding:10px 16px;border:1px solid var(--line);background:#121722;color:#dce5f2;border-radius:12px;cursor:pointer}.mode.active{background:#28413f;border-color:var(--accent);color:#eafffa}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;background:#111722;color:#fff;font:inherit}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ops{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}.ops button,.action{border:1px solid var(--line);background:#293449;color:white;padding:12px;border-radius:10px;cursor:pointer;font:inherit}.ops button:hover,.action:hover{border-color:var(--accent)}.result{font-size:clamp(22px,4vw,32px);font-weight:700;overflow-wrap:anywhere;color:var(--accent);margin:10px 0}.detail{color:var(--muted);white-space:pre-wrap;line-height:1.55}.tag{display:inline-block;padding:4px 8px;border-radius:8px;background:#293449;color:var(--accent);font-size:12px}.history{display:flex;flex-direction:column;gap:8px}.hist{padding:10px;background:#131a26;border-radius:9px;color:#d5deeb}.note{border-left:3px solid var(--warn);padding:10px 13px;background:#30291d66;color:#e8d9b6;border-radius:8px;font-size:14px;line-height:1.5}.small{font-size:13px;color:var(--muted)}@media(max-width:600px){body{padding:14px}.grid{grid-template-columns:1fr}.ops{grid-template-columns:repeat(3,1fr)}}
+
+/* Mobile-first refinements */
+html{min-height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh;padding:clamp(12px,3vw,24px);padding-top:max(clamp(12px,3vw,24px),env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+button,input,select{touch-action:manipulation}
+button{min-height:46px;-webkit-tap-highlight-color:transparent}
+input,select{min-height:48px;font-size:16px}
+.panel{padding:clamp(14px,3vw,20px);margin:12px 0}
+.ops button{min-height:50px;line-height:1.2;padding:12px 8px}
+.mode{min-height:46px;flex:1}
+.result{line-height:1.25}
+#details{overflow-wrap:anywhere}
+.install-help{font-size:13px;color:var(--muted);line-height:1.5;margin:12px 0 0}
+@media(max-width:600px){
+ body{padding-left:12px;padding-right:12px}
+ h1{font-size:clamp(24px,7vw,32px);line-height:1.12}
+ .sub{font-size:14px;line-height:1.45;margin-bottom:16px}
+ .panel{border-radius:15px}
+ .grid{grid-template-columns:minmax(0,1fr);gap:4px}
+ .ops{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .modes{display:grid;grid-template-columns:1fr 1fr}
+ .mode{padding:10px 8px;font-size:14px}
+ .result{font-size:clamp(25px,8vw,34px)}
+ .history{max-height:240px;overflow:auto}
+}
+@media(min-width:601px) and (max-width:760px){.ops{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){button{transition:border-color .15s,background-color .15s}}
+
 </style></head><body><main class="wrap">
 <h1>Арифметика с трением и теплом</h1><p class="sub">Калькулятор по краткому учебнику · точные рациональные числа в базовых операциях</p>
 <section class="panel"><div class="modes"><button class="mode active" data-mode="E">Режим E · точный</button><button class="mode" data-mode="R">Режим R · приближённый</button></div><p class="small" id="modeDesc">Поправки тепла применяются по правилам режима E.</p>
@@ -10,6 +38,7 @@
 <div class="grid"><div><label for="chain">Цепочка чисел (через запятую)</label><input id="chain" value="3, 3, 4"></div><div><label for="precision">Знаков после запятой (отображение)</label><select id="precision"><option>4</option><option selected>8</option><option>12</option><option>16</option></select></div></div>
 </section>
 <section class="panel"><span class="tag" id="modeTag">Режим E</span><div class="result" id="result">11</div><div class="detail" id="details">3 × 3 = 9; тепловая поправка +2.</div></section>
+<section class="panel"><h2>На телефоне</h2><p class="install-help">Калькулятор работает в мобильном браузере. Чтобы открыть его как приложение: на iPhone нажмите «Поделиться» → «На экран Домой»; на Android откройте меню браузера → «Установить приложение» или «Добавить на главный экран».</p></section>
 <section class="panel"><h2>История вычислений</h2><div class="history" id="history"><div class="small">Пока пусто.</div></div></section>
 <section class="panel"><h2>Правила и ограничения</h2><div class="note">В учебнике часть правил отмечена [П] как предварительная, а некоторые вопросы оставлены открытыми. Калькулятор помечает такие вычисления и не выдаёт их за окончательно утверждённые.</div><p class="small">Деление трактуется как поиск всех c, для которых c × b = a. Для него показывается обычное частное и отдельно проверяются целочисленные кандидаты в ограниченном диапазоне. Корни и логарифмы могут быть приближёнными. Производные и интегралы пока не включены.</p></section>
 </main>
@@ -45,4 +74,6 @@ function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 document.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click',()=>run(b.dataset.op)));
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#modeDesc').textContent=mode==='E'?'Точные рациональные значения и тепловые поправки.':'Приближённый режим: близкие значения упрощаются по §8.';document.querySelector('#modeTag').textContent='Режим '+mode}));
 run('*');
+</script><script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); }); }
 </script></body></html>
