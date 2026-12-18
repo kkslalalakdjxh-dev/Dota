@@ -1,9 +1,15 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>РУЛЕТКА СУДЬБЫ</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#263a29,#0b100c 68%);color:#f4fff4;font:16px system-ui;padding:18px}
-main{width:min(1000px,100%);text-align:center}h1{font-size:clamp(30px,6vw,54px);margin:0 0 6px;letter-spacing:.04em}.sub{color:#aab8aa;margin:0 0 22px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#263a29,#0b100c 68%);color:#f4fff4;font:16px system-ui;padding:18px}
+main{width:min(1000px,100%);text-align:center}
+h1{font-size:clamp(30px,6vw,54px);margin:0 0 6px;letter-spacing:.04em}
+.sub{color:#aab8aa;margin:0 0 22px}
 .panel{background:#171f19;border:1px solid #405442;border-radius:24px;padding:clamp(14px,3vw,26px);box-shadow:0 20px 70px #0009}
 .viewport{height:clamp(160px,35vw,260px);overflow:hidden;position:relative;background:#080c09;border:2px solid #49634a;border-radius:16px;margin:12px 0 22px}
 .track{display:flex;gap:10px;height:100%;width:max-content;align-items:center;will-change:transform;padding:12px 0}
@@ -12,29 +18,79 @@ main{width:min(1000px,100%);text-align:center}h1{font-size:clamp(30px,6vw,54px);
 .pointer{position:absolute;z-index:3;left:50%;top:0;bottom:0;width:3px;background:#39ff14;box-shadow:0 0 18px #39ff14;transform:translateX(-50%);pointer-events:none}
 .pointer:before{content:"▼";position:absolute;top:-2px;left:50%;transform:translateX(-50%);color:#39ff14;font-size:19px}
 button{border:0;border-radius:999px;background:#39ff14;color:#071006;font-weight:950;padding:16px 42px;font-size:21px;letter-spacing:.06em;cursor:pointer;box-shadow:0 0 26px #39ff1444}
-button:disabled{opacity:.55;cursor:wait}.count{color:#b8c8b8;margin:8px}.result{color:#39ff14;font-weight:850;font-size:22px;min-height:30px;margin-top:12px}
-</style></head><body><main><h1>🎰 РУЛЕТКА СУДЬБЫ</h1><p class="sub">Все фотографии уже внутри. Никаких ручных загрузок.</p><section class="panel">
-<div class="count" id="count">Загружаем фотографии…</div>
+button:disabled{opacity:.55;cursor:wait}
+.count{color:#b8c8b8;margin:8px}
+.result{color:#39ff14;font-weight:850;font-size:22px;min-height:30px;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>🎰 РУЛЕТКА СУДЬБЫ</h1>
+<p class="sub">Все фотографии уже внутри. Никаких ручных загрузок.</p>
+<section class="panel">
+<div class="count" id="count">Подготавливаем фотографии…</div>
 <div class="viewport"><div class="pointer"></div><div class="track" id="track"></div></div>
-<button id="spin" disabled>КРУТИТЬ</button><div class="result" id="result"></div>
-</section><p class="sub">96 фотографий · прокрутка всей ленты · случайный результат</p></main>
+<button id="spin" disabled>ЗАГРУЗКА…</button>
+<div class="result" id="result"></div>
+</section>
+<p class="sub">96 фотографий · плавная прокрутка · случайный результат</p>
+</main>
 <script>
-const TOTAL=96, track=document.querySelector('#track'), spin=document.querySelector('#spin'), result=document.querySelector('#result'), count=document.querySelector('#count'), viewport=document.querySelector('.viewport');
+(function(){
+const TOTAL=96;
+const track=document.getElementById('track');
+const spin=document.getElementById('spin');
+const result=document.getElementById('result');
+const count=document.getElementById('count');
+const viewport=document.querySelector('.viewport');
+let busy=false;
+let ready=0;
 const files=Array.from({length:TOTAL},(_,i)=>'photo_'+String(i+1).padStart(3,'0')+'.jpg');
-let busy=false, chosen=0;
-function addCard(file){const card=document.createElement('div');card.className='card';const img=document.createElement('img');img.src=file;img.alt='';img.draggable=false;card.append(img);track.append(card);}
-for(let lap=0;lap<4;lap++)files.forEach(addCard);
-Promise.all([...track.querySelectorAll('img')].map(img=>img.decode().catch(()=>{}))).then(()=>{
- count.textContent=TOTAL+' фотографий загружено автоматически';spin.disabled=false;
+
+files.forEach((file)=>{
+ const card=document.createElement('div');
+ card.className='card';
+ const img=document.createElement('img');
+ img.alt='Фото '+(ready+1);
+ img.loading='lazy';
+ img.decoding='async';
+ img.src=file;
+ img.addEventListener('load',markReady,{once:true});
+ img.addEventListener('error',markReady,{once:true});
+ card.appendChild(img);
+ track.appendChild(card);
 });
-spin.addEventListener('click',()=>{
- if(busy)return;busy=true;spin.disabled=true;result.textContent='';track.style.transition='none';track.style.transform='translateX(0px)';void track.offsetWidth;
- chosen=Math.floor(Math.random()*TOTAL);
- const targetIndex=TOTAL*2+chosen, card=track.children[targetIndex];
- const center=viewport.clientWidth/2, cardCenter=card.offsetLeft+card.offsetWidth/2;
+function markReady(){
+ ready++;
+ count.textContent='Фотографии: '+ready+' / '+TOTAL;
+ if(ready>=Math.min(TOTAL,12)){
+  spin.disabled=false;
+  spin.textContent='КРУТИТЬ';
+ }
+}
+spin.addEventListener('click',function(){
+ if(busy)return;
+ busy=true;
+ spin.disabled=true;
+ result.textContent='';
+ track.style.transition='none';
+ track.style.transform='translateX(0px)';
+ void track.offsetWidth;
+ const chosen=Math.floor(Math.random()*TOTAL);
+ const card=track.children[chosen];
+ const center=viewport.clientWidth/2;
+ const cardCenter=card.offsetLeft+card.offsetWidth/2;
  const distance=cardCenter-center;
- track.style.transition='transform 2.6s cubic-bezier(.10,.78,.12,1)';
+ track.style.transition='transform 3.2s cubic-bezier(.10,.78,.12,1)';
  track.style.transform='translateX('+(-distance)+'px)';
- setTimeout(()=>{result.textContent='ВЫПАЛО ФОТО №'+(chosen+1)+'!';spin.disabled=false;busy=false;},2700);
+ window.setTimeout(function(){
+  result.textContent='ВЫПАЛО ФОТО №'+(chosen+1)+'!';
+  spin.disabled=false;
+  spin.textContent='КРУТИТЬ ЕЩЁ';
+  busy=false;
+ },3300);
 });
-</script></body></html>
+})();
+</script>
+</body>
+</html>
