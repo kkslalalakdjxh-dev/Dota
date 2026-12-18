@@ -52,7 +52,7 @@ files.forEach((file)=>{
  card.className='card';
  const img=document.createElement('img');
  img.alt='Фото '+(ready+1);
- img.loading='lazy';
+ img.loading=(ready<12?'eager':'lazy');
  img.decoding='async';
  img.src=file;
  img.addEventListener('load',markReady,{once:true});
@@ -63,11 +63,12 @@ files.forEach((file)=>{
 function markReady(){
  ready++;
  count.textContent='Фотографии: '+ready+' / '+TOTAL;
- if(ready>=Math.min(TOTAL,12)){
+ if(ready>=1){
   spin.disabled=false;
   spin.textContent='КРУТИТЬ';
  }
 }
+window.setTimeout(function(){ if(spin.disabled){ spin.disabled=false; spin.textContent='КРУТИТЬ'; count.textContent='Рулетка готова. Фотографии подгружаются по мере необходимости.'; } },2500);
 spin.addEventListener('click',function(){
  if(busy)return;
  busy=true;
