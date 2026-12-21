@@ -2,149 +2,100 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101710">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Рулетка судьбы</title>
 <style>
-:root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 0%,#263d2b 0%,#111a13 48%,#080c09 100%);color:#f3fff2;font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{width:min(1040px,100%);text-align:center}
-h1{font-size:clamp(29px,6vw,54px);line-height:1.1;margin:0 0 8px;letter-spacing:.035em}
-.sub{color:#aebead;margin:0 0 22px}
-.panel{padding:clamp(14px,3vw,28px);background:linear-gradient(145deg,#1b281d,#111912);border:1px solid #405b43;border-radius:24px;box-shadow:0 22px 70px #0009}
-.count{min-height:24px;color:#c0d0bf;font-size:14px;margin-bottom:10px}
-.viewport{height:clamp(155px,36vw,260px);overflow:hidden;position:relative;background:#080d09;border:2px solid #49634a;border-radius:16px;margin:0 0 22px;contain:paint}
-.track{display:flex;gap:10px;height:100%;width:max-content;align-items:center;padding:12px 0;will-change:transform;transform:translate3d(0,0,0)}
-.card{position:relative;width:clamp(108px,19vw,170px);height:100%;flex:0 0 auto;overflow:hidden;border:2px solid #526b53;border-radius:12px;background:#1a241b;display:grid;place-items:center}
-.card img{display:block;width:100%;height:100%;object-fit:contain}
-.fallback{display:none;color:#b9c9b8;font-size:13px;padding:8px}
-.pointer{position:absolute;z-index:2;left:50%;top:0;bottom:0;width:3px;background:#48ff32;box-shadow:0 0 18px #39ff14;transform:translateX(-50%);pointer-events:none}
-.pointer:before{content:"▼";position:absolute;top:-2px;left:50%;transform:translateX(-50%);color:#48ff32;font-size:19px}
-button{min-height:54px;border:0;border-radius:999px;background:linear-gradient(135deg,#62ff40,#27d90c);color:#071006;font-weight:950;padding:14px 42px;font-size:20px;letter-spacing:.06em;cursor:pointer;box-shadow:0 0 26px #39ff1444;touch-action:manipulation}
-button:disabled{opacity:.6;cursor:wait}
-button:focus-visible{outline:3px solid white;outline-offset:4px}
-.result{color:#6bff53;font-weight:850;font-size:clamp(18px,4vw,24px);min-height:34px;margin-top:14px}
-.foot{color:#8fa18f;font-size:13px;margin:16px 0 0}
-@media(max-width:480px){body{padding:12px}.panel{border-radius:18px}.viewport{height:180px}button{width:100%;padding:14px 20px}}
-@media(prefers-reduced-motion:reduce){.track{will-change:auto}}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#101810;color:#fff;font-family:Arial, sans-serif}
+main{width:100%;max-width:900px;text-align:center}
+h1{font-size:clamp(26px,6vw,46px);margin:0 0 20px}
+.window{height:190px;overflow:hidden;position:relative;background:#080c08;border:2px solid #49634a;border-radius:14px;margin-bottom:20px}
+.track{display:flex;gap:8px;height:100%;width:max-content;align-items:center;padding:8px 0;transform:translateX(0)}
+.card{width:clamp(105px,19vw,155px);height:100%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#1b261c;border:1px solid #526b53;border-radius:9px}
+.card img{width:100%;height:100%;object-fit:contain}
+.pointer{position:absolute;z-index:2;left:50%;top:0;bottom:0;width:3px;background:#48ff32;transform:translateX(-50%);pointer-events:none}
+.pointer:before{content:"▼";position:absolute;top:0;left:50%;transform:translateX(-50%);color:#48ff32}
+button{width:min(100%,320px);min-height:54px;border:0;border-radius:30px;background:#39e51b;color:#071006;font-size:20px;font-weight:bold;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.6}
+#result{min-height:30px;margin-top:14px;color:#6bff53;font-size:22px;font-weight:bold}
+@media(max-width:480px){.window{height:170px}body{padding:12px}}
 </style>
 </head>
 <body>
 <main>
-<h1>🎰 РУЛЕТКА СУДЬБЫ</h1>
-<p class="sub">Все 96 фотографий уже загружены в рулетку.</p>
-<section class="panel" aria-label="Фотографическая рулетка">
-<div class="count" id="count" aria-live="polite">Подготавливаем фотографии…</div>
-<div class="viewport" id="viewport">
-<div class="pointer" aria-hidden="true"></div>
+<h1>🎰 РУЛЕТКА</h1>
+<div class="window" id="window">
+<div class="pointer"></div>
 <div class="track" id="track"></div>
 </div>
 <button id="spin" type="button">КРУТИТЬ</button>
-<div class="result" id="result" aria-live="polite"></div>
-</section>
-<p class="foot">96 фотографий · случайный выбор · работает на телефоне и компьютере</p>
+<div id="result" aria-live="polite"></div>
 </main>
 <script>
-(() => {
-  'use strict';
-  const TOTAL = 96;
-  const BASE = '/Dota/roulette/';
-  const track = document.getElementById('track');
-  const viewport = document.getElementById('viewport');
-  const spin = document.getElementById('spin');
-  const result = document.getElementById('result');
-  const count = document.getElementById('count');
-  let loaded = 0;
-  let failed = 0;
-  let busy = false;
-  let spinTimer = 0;
+(function(){
+  var total=96;
+  var track=document.getElementById('track');
+  var view=document.getElementById('window');
+  var button=document.getElementById('spin');
+  var result=document.getElementById('result');
+  var busy=false;
+  var timer;
 
-  // Две копии ленты дают запас для длинной прокрутки, но не создают
-  // сотни лишних циклов декодирования изображений.
-  for (let lap = 0; lap < 2; lap++) {
-    for (let i = 1; i <= TOTAL; i++) {
-      const card = document.createElement('div');
-      card.className = 'card';
-      const img = document.createElement('img');
-      img.alt = 'Фотография ' + i;
-      img.draggable = false;
-      img.decoding = 'async';
-      img.loading = 'eager';
-      const fallback = document.createElement('span');
-      fallback.className = 'fallback';
-      fallback.textContent = 'Фото №' + i;
-      img.onload = () => {
-        if (lap === 0) {
-          loaded++;
-          updateCount();
-        }
-      };
-      img.onerror = () => {
-        img.style.display = 'none';
-        fallback.style.display = 'block';
-        if (lap === 0) {
-          failed++;
-          updateCount();
-        }
-      };
-      img.src = BASE + 'photo_' + String(i).padStart(3, '0') + '.jpg';
-      card.append(img, fallback);
-      track.append(card);
-    }
+  function makeCard(number){
+    var card=document.createElement('div');
+    card.className='card';
+    var img=document.createElement('img');
+    img.src='photo_'+('00'+number).slice(-3)+'.jpg';
+    img.alt='Фото '+number;
+    img.draggable=false;
+    card.appendChild(img);
+    return card;
   }
 
-  function updateCount() {
-    const checked = loaded + failed;
-    if (checked < TOTAL) {
-      count.textContent = 'Загружено ' + loaded + ' из ' + TOTAL + ' фотографий…';
-    } else if (failed === 0) {
-      count.textContent = TOTAL + ' фотографий готовы к розыгрышу';
-    } else {
-      count.textContent = loaded + ' фотографий загружено, ' + failed + ' не найдены';
-    }
+  // Две одинаковые ленты: вторая нужна для прокрутки к выбранному фото.
+  for(var lap=0;lap<2;lap++){
+    for(var i=1;i<=total;i++) track.appendChild(makeCard(i));
   }
 
-  // Кнопка доступна сразу: медленная загрузка одной фотографии
-  // больше не блокирует всю рулетку.
-  spin.addEventListener('click', () => {
-    if (busy) return;
-    busy = true;
-    spin.disabled = true;
-    result.textContent = '';
-    window.clearTimeout(spinTimer);
+  button.addEventListener('click',function(){
+    if(busy)return;
+    busy=true;
+    button.disabled=true;
+    result.textContent='';
+    clearTimeout(timer);
 
-    track.style.transition = 'none';
-    track.style.transform = 'translate3d(0,0,0)';
+    track.style.transition='none';
+    track.style.transform='translateX(0)';
     void track.offsetWidth;
 
-    const chosen = Math.floor(Math.random() * TOTAL);
-    const targetCard = track.children[TOTAL + chosen];
-    const cardRect = targetCard.getBoundingClientRect();
-    const viewportRect = viewport.getBoundingClientRect();
-    const offset = cardRect.left + cardRect.width / 2 -
-      (viewportRect.left + viewport.clientWidth / 2);
+    var number=Math.floor(Math.random()*total)+1;
+    var card=track.children[total+number-1];
+    var cardBox=card.getBoundingClientRect();
+    var viewBox=view.getBoundingClientRect();
+    var shift=cardBox.left+cardBox.width/2-(viewBox.left+viewBox.width/2);
+    var duration=4000;
 
-    const duration = 4200;
-    track.style.transition = 'transform ' + duration + 'ms cubic-bezier(.08,.72,.12,1)';
-    track.style.transform = 'translate3d(' + (-offset) + 'px,0,0)';
+    track.style.transition='transform '+duration+'ms cubic-bezier(.08,.72,.12,1)';
+    track.style.transform='translateX('+(-shift)+'px)';
 
-    const finish = () => {
-      if (!busy) return;
-      busy = false;
-      spin.disabled = false;
-      result.textContent = 'ВЫПАЛО ФОТО №' + (chosen + 1) + '!';
-    };
-    track.addEventListener('transitionend', function onEnd(event) {
-      if (event.propertyName !== 'transform') return;
-      track.removeEventListener('transitionend', onEnd);
-      window.clearTimeout(spinTimer);
+    function finish(){
+      if(!busy)return;
+      busy=false;
+      button.disabled=false;
+      result.textContent='ВЫПАЛО ФОТО №'+number;
+    }
+    function ended(event){
+      if(event.propertyName!=='transform')return;
+      track.removeEventListener('transitionend',ended);
+      clearTimeout(timer);
       finish();
-    });
-    spinTimer = window.setTimeout(finish, duration + 700);
+    }
+    track.addEventListener('transitionend',ended);
+    timer=setTimeout(function(){
+      track.removeEventListener('transitionend',ended);
+      finish();
+    },duration+800);
   });
-
-  updateCount();
 })();
 </script>
 </body>
