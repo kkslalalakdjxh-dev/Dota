@@ -6,7 +6,7 @@
 <title>Рулетка судьбы</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#101810;color:#fff;font-family:Arial, sans-serif}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#101810;color:#fff;font-family:Arial,sans-serif}
 main{width:100%;max-width:900px;text-align:center}
 h1{font-size:clamp(26px,6vw,46px);margin:0 0 20px}
 .window{height:190px;overflow:hidden;position:relative;background:#080c08;border:2px solid #49634a;border-radius:14px;margin-bottom:20px}
@@ -15,74 +15,212 @@ h1{font-size:clamp(26px,6vw,46px);margin:0 0 20px}
 .card img{width:100%;height:100%;object-fit:contain}
 .pointer{position:absolute;z-index:2;left:50%;top:0;bottom:0;width:3px;background:#48ff32;transform:translateX(-50%);pointer-events:none}
 .pointer:before{content:"▼";position:absolute;top:0;left:50%;transform:translateX(-50%);color:#48ff32}
-button{width:min(100%,320px);min-height:54px;border:0;border-radius:30px;background:#39e51b;color:#071006;font-size:20px;font-weight:bold;cursor:pointer;touch-action:manipulation}
-button:disabled{opacity:.6}
+button{min-height:48px;padding:0 22px;border:0;border-radius:30px;background:#39e51b;color:#071006;font-size:17px;font-weight:bold;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.6;cursor:wait}
+#spin{width:min(100%,320px);min-height:54px;font-size:20px}
 #result{min-height:30px;margin-top:14px;color:#6bff53;font-size:22px;font-weight:bold}
-@media(max-width:480px){.window{height:170px}body{padding:12px}}
+#result small{display:block;margin-top:7px;color:#d4e4d2;font-size:15px;font-weight:normal;line-height:1.4}
+.editor-toggle{margin-top:24px;background:#263a29;color:#eaffea;border:1px solid #58765b}
+.editor{display:none;margin:16px auto 0;padding:18px;max-width:620px;text-align:left;background:#172219;border:1px solid #49634a;border-radius:16px}
+.editor.open{display:block}
+.editor h2{margin:0 0 14px;font-size:22px}
+.editor label{display:block;margin:12px 0 6px;color:#cfe4ce;font-size:14px}
+.editor select,.editor input,.editor textarea{width:100%;padding:12px;border:1px solid #526b53;border-radius:9px;background:#0d140e;color:#fff;font:inherit}
+.editor textarea{min-height:90px;resize:vertical}
+.editor-preview{display:flex;gap:14px;align-items:center;margin:14px 0}
+.editor-preview img{width:110px;height:90px;object-fit:contain;background:#080c08;border:1px solid #49634a;border-radius:8px}
+.editor-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.editor-actions button{flex:1 1 150px}
+.editor-actions .secondary{background:#304433;color:#fff;border:1px solid #58765b}
+.note{margin:12px 0 0;color:#aabbaa;font-size:12px;line-height:1.45}
+.status{min-height:18px;margin-top:9px;color:#8cff7b;font-size:13px}
+@media(max-width:480px){.window{height:170px}body{padding:12px}.editor{padding:14px}.editor-preview img{width:88px;height:78px}}
 </style>
 </head>
 <body>
 <main>
 <h1>🎰 РУЛЕТКА</h1>
 <div class="window" id="window">
-<div class="pointer"></div>
-<div class="track" id="track"></div>
+  <div class="pointer"></div>
+  <div class="track" id="track"></div>
 </div>
 <button id="spin" type="button">КРУТИТЬ</button>
 <div id="result" aria-live="polite"></div>
+
+<button class="editor-toggle" id="editorToggle" type="button">✏️ РЕДАКТОР ФОТО</button>
+<section class="editor" id="editor" aria-label="Редактор фотографий">
+  <h2>Редактор фотографий</h2>
+  <label for="photoSelect">Выбери фото</label>
+  <select id="photoSelect"></select>
+  <div class="editor-preview">
+    <img id="preview" src="photo_001.jpg" alt="Предпросмотр выбранного фото">
+    <div id="previewNumber">Фото №1</div>
+  </div>
+  <label for="photoName">Название</label>
+  <input id="photoName" maxlength="80" placeholder="Например: Самый удачный момент">
+  <label for="photoDescription">Описание</label>
+  <textarea id="photoDescription" maxlength="500" placeholder="Добавь описание фотографии..."></textarea>
+  <div class="editor-actions">
+    <button id="savePhoto" type="button">СОХРАНИТЬ</button>
+    <button id="exportData" class="secondary" type="button">СКАЧАТЬ ДАННЫЕ</button>
+    <button id="importButton" class="secondary" type="button">ЗАГРУЗИТЬ ДАННЫЕ</button>
+    <input id="importFile" type="file" accept="application/json,.json" hidden>
+  </div>
+  <div class="status" id="editorStatus" aria-live="polite"></div>
+  <p class="note">Изменения сохраняются в памяти этого браузера на этом устройстве. Чтобы перенести названия и описания на другое устройство, скачай JSON-файл здесь и загрузи его там. Сами фотографии не изменяются.</p>
+</section>
 </main>
 <script>
 (function(){
   var total=96;
+  var storageKey='dota-roulette-photo-metadata-v1';
   var track=document.getElementById('track');
   var view=document.getElementById('window');
   var button=document.getElementById('spin');
   var result=document.getElementById('result');
+  var editor=document.getElementById('editor');
+  var editorToggle=document.getElementById('editorToggle');
+  var photoSelect=document.getElementById('photoSelect');
+  var preview=document.getElementById('preview');
+  var previewNumber=document.getElementById('previewNumber');
+  var photoName=document.getElementById('photoName');
+  var photoDescription=document.getElementById('photoDescription');
+  var editorStatus=document.getElementById('editorStatus');
   var busy=false;
   var timer;
+  var metadata=loadMetadata();
 
+  function loadMetadata(){
+    try{
+      var saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
+      return saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
+    }catch(e){return {};}
+  }
+  function getPhoto(number){
+    return metadata[number]||{name:'',description:''};
+  }
+  function imagePath(number){
+    return 'photo_'+('00'+number).slice(-3)+'.jpg';
+  }
   function makeCard(number){
     var card=document.createElement('div');
     card.className='card';
     var img=document.createElement('img');
-    img.src='photo_'+('00'+number).slice(-3)+'.jpg';
+    img.src=imagePath(number);
     img.alt='Фото '+number;
     img.draggable=false;
     card.appendChild(img);
     return card;
   }
-
-  // Две одинаковые ленты: вторая нужна для прокрутки к выбранному фото.
   for(var lap=0;lap<2;lap++){
-    for(var i=1;i<=total;i++) track.appendChild(makeCard(i));
+    for(var i=1;i<=total;i++)track.appendChild(makeCard(i));
   }
+  for(var n=1;n<=total;n++){
+    var option=document.createElement('option');
+    option.value=String(n);
+    option.textContent='Фото №'+n;
+    photoSelect.appendChild(option);
+  }
+
+  function showSelectedPhoto(){
+    var number=Number(photoSelect.value)||1;
+    var data=getPhoto(number);
+    preview.src=imagePath(number);
+    previewNumber.textContent='Фото №'+number;
+    photoName.value=data.name||'';
+    photoDescription.value=data.description||'';
+    editorStatus.textContent='';
+  }
+  function renderResult(number){
+    var data=getPhoto(number);
+    result.textContent='';
+    var title=document.createElement('div');
+    title.textContent=data.name||('ВЫПАЛО ФОТО №'+number);
+    result.appendChild(title);
+    if(data.description){
+      var description=document.createElement('small');
+      description.textContent=data.description;
+      result.appendChild(description);
+    }
+  }
+  editorToggle.addEventListener('click',function(){
+    editor.classList.toggle('open');
+    editorToggle.textContent=editor.classList.contains('open')?'✖ ЗАКРЫТЬ РЕДАКТОР':'✏️ РЕДАКТОР ФОТО';
+    if(editor.classList.contains('open'))showSelectedPhoto();
+  });
+  photoSelect.addEventListener('change',showSelectedPhoto);
+  document.getElementById('savePhoto').addEventListener('click',function(){
+    var number=Number(photoSelect.value)||1;
+    metadata[number]={name:photoName.value.trim(),description:photoDescription.value.trim()};
+    try{
+      localStorage.setItem(storageKey,JSON.stringify(metadata));
+      editorStatus.textContent='Сохранено для фото №'+number+' ✓';
+      if(result.dataset.number===String(number))renderResult(number);
+    }catch(e){
+      editorStatus.textContent='Не удалось сохранить. Возможно, память браузера переполнена.';
+    }
+  });
+  document.getElementById('exportData').addEventListener('click',function(){
+    var blob=new Blob([JSON.stringify(metadata,null,2)],{type:'application/json'});
+    var url=URL.createObjectURL(blob);
+    var link=document.createElement('a');
+    link.href=url;
+    link.download='roulette-photo-data.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    editorStatus.textContent='Файл с названиями и описаниями скачан.';
+  });
+  var importFile=document.getElementById('importFile');
+  document.getElementById('importButton').addEventListener('click',function(){importFile.click();});
+  importFile.addEventListener('change',function(){
+    var file=importFile.files&&importFile.files[0];
+    if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var incoming=JSON.parse(String(reader.result||'{}'));
+        if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))throw new Error('bad data');
+        var clean={};
+        Object.keys(incoming).forEach(function(key){
+          var number=Number(key),value=incoming[key];
+          if(Number.isInteger(number)&&number>=1&&number<=total&&value&&typeof value==='object'){
+            clean[number]={name:String(value.name||'').slice(0,80),description:String(value.description||'').slice(0,500)};
+          }
+        });
+        metadata=clean;
+        localStorage.setItem(storageKey,JSON.stringify(metadata));
+        showSelectedPhoto();
+        editorStatus.textContent='Данные загружены ✓';
+      }catch(e){editorStatus.textContent='Не получилось прочитать файл. Нужен JSON, скачанный из этого редактора.';}
+      importFile.value='';
+    };
+    reader.readAsText(file);
+  });
 
   button.addEventListener('click',function(){
     if(busy)return;
     busy=true;
     button.disabled=true;
     result.textContent='';
+    result.dataset.number='';
     clearTimeout(timer);
-
     track.style.transition='none';
     track.style.transform='translateX(0)';
     void track.offsetWidth;
-
     var number=Math.floor(Math.random()*total)+1;
     var card=track.children[total+number-1];
     var cardBox=card.getBoundingClientRect();
     var viewBox=view.getBoundingClientRect();
     var shift=cardBox.left+cardBox.width/2-(viewBox.left+viewBox.width/2);
     var duration=4000;
-
     track.style.transition='transform '+duration+'ms cubic-bezier(.08,.72,.12,1)';
     track.style.transform='translateX('+(-shift)+'px)';
-
     function finish(){
       if(!busy)return;
       busy=false;
       button.disabled=false;
-      result.textContent='ВЫПАЛО ФОТО №'+number;
+      result.dataset.number=String(number);
+      renderResult(number);
     }
     function ended(event){
       if(event.propertyName!=='transform')return;
@@ -96,6 +234,7 @@ button:disabled{opacity:.6}
       finish();
     },duration+800);
   });
+  showSelectedPhoto();
 })();
 </script>
 </body>
